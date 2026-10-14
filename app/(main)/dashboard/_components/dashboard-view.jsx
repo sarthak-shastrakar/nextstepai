@@ -65,23 +65,11 @@ export default function DashboardView({ insights: initialInsights, error: initia
 
   // ── Sync handler ─────────────────────────────────────────────
   const handleSync = async () => {
-    // Check lock
-    if (insights?.manualRefreshLocked) {
-      const unlockDate = insights.manualRefreshUnlockAt
-        ? format(new Date(insights.manualRefreshUnlockAt), "MMM dd, yyyy")
-        : "next month";
-      toast.error(`Refresh locked until ${unlockDate}. You can only refresh once per month.`);
-      return;
-    }
     setSyncing(true);
     try {
-      const fresh = await getIndustryInsights(true);
-      if (fresh?.manualRefreshLocked) {
-        toast.warning("Refresh already used this month — showing latest data.");
-      } else {
-        toast.success("Industry insights refreshed!");
-      }
+      const fresh = await getIndustryInsights();
       setInsights(fresh);
+      toast.success("Industry insights refreshed!");
     } catch (err) {
       toast.error("Sync failed — " + err.message);
     } finally {
@@ -136,26 +124,32 @@ export default function DashboardView({ insights: initialInsights, error: initia
           <p className="text-slate-400 text-sm">
             Last generated{" "}
             <span className="font-bold text-slate-600">{lastGen}</span>
-            {" · "}Next auto-refresh{" "}
-            <span className="font-bold text-slate-600">{nextUpd}</span>
+            {insights?.manualRefreshUnlockAt && insights?.manualRefreshLocked && (
+              <>
+                {" · "}Refresh unlocks{" "}
+                <span className="font-bold text-slate-600">
+                  {format(new Date(insights.manualRefreshUnlockAt), "MMM dd, yyyy")}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
         {/* Sync card */}
         <div className="flex items-center gap-3 bg-white border border-slate-100 rounded-2xl px-5 py-3 shadow-sm">
           <div className="text-center min-w-[40px]">
-            {/* #10: was text-[9px] — bumped to text-xs */}
             <p className="text-xs font-black uppercase text-primary leading-none">
               {nextUpd.split(" ")[0]}
             </p>
             <p className="text-xl font-black leading-none">{nextUpd.split(" ")[1]?.replace(",", "") || ""}</p>
           </div>
           <div className="flex-1 space-y-1">
-            {/* #10: was text-[10px] — bumped to text-xs */}
-            <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Next Auto-Sync</p>
-            <p className="text-xs font-bold">6-Month Auto-Refresh</p>
+            <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Refresh Status</p>
+            <p className="text-xs font-bold">
+              {insights?.manualRefreshLocked ? "Locked (30-Day Cycle)" : "Refresh Available"}
+            </p>
             <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full w-3/5 bg-gradient-to-r from-primary to-primary/40 rounded-full" />
+              <div className={`h-full ${insights?.manualRefreshLocked ? "w-3/5 bg-gradient-to-r from-primary to-primary/40" : "w-full bg-emerald-500"} rounded-full`} />
             </div>
           </div>
           {/* Refresh button — locked or active */}

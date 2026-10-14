@@ -2,6 +2,8 @@ import { getIndustryInsights } from "@/actions/industryInsight";
 import DashboardView from "./_components/dashboard-view";
 
 export const metadata = { title: "Industry Insights — Levora" };
+export const dynamic = "force-dynamic"; // always fresh — no Next.js page cache
+
 
 export default async function DashboardPage() {
   let insights = null;

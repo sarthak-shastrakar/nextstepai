@@ -7,14 +7,13 @@ import IndustryInsight from "@/models/IndustryInsight";
 import { runAI } from "@/lib/ai-service";
 
 // ─── AI Wrapper ──────────────────────────────────────────────────────────────
-// Uses existing runAI (OpenRouter → google/gemini-3-flash-preview) which is
-// already proven to work across the rest of the app.
+// Uses runAI (OpenRouter → openrouter/free) for zero-cost AI generation.
 async function generateWithAI(prompt, userContext) {
   return await runAI(
     prompt,
     userContext,
     {
-      maxTokens: 1250,
+      maxTokens: 4096,
       retryCount: 3,
       isText: false,
       system:
@@ -126,103 +125,41 @@ Rules:
 
 // ─── Main Server Action ───────────────────────────────────────────────────────
 
-export async function getIndustryInsights(forceRefresh = false) {
+export async function getIndustryInsights() {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Unauthorized");
 
   await dbConnect();
-  
-  // Removed IndustryInsight.syncIndexes() from here - it's a heavy operation and should not run on every request.
-  // It's better to manage indexes in the model definition or via a migration script.
 
   const user = await User.findById(session.user.id).lean();
   if (!user) throw new Error("User not found");
   if (!user.industry)
     throw new Error("Please complete your profile to view industry insights.");
 
-  const SIX_MONTHS    = 180 * 24 * 60 * 60 * 1000;
-  const THIRTY_DAYS   =  30 * 24 * 60 * 60 * 1000; // manual refresh lock window
   const userId = user._id;
 
-  // ── Step 1: Check MongoDB cache ──────────────────────────────────────────
-  let existing = await IndustryInsight.findOne({ userId }).lean();
-
-  const getLockInfo = (doc) => {
-    if (!doc?.lastManualRefreshAt) return { manualRefreshLocked: false, manualRefreshUnlockAt: null };
-    const elapsed = Date.now() - new Date(doc.lastManualRefreshAt).getTime();
-    const locked  = elapsed < THIRTY_DAYS;
-    return {
-      manualRefreshLocked:  locked,
-      manualRefreshUnlockAt: locked
-        ? new Date(new Date(doc.lastManualRefreshAt).getTime() + THIRTY_DAYS)
-        : null,
-    };
-  };
-
-  // ── Manual-refresh lock guard ─────────────────────────────────────────
-  if (forceRefresh && existing) {
-    const { manualRefreshLocked, manualRefreshUnlockAt } = getLockInfo(existing);
-    if (manualRefreshLocked) {
-      // Return cached data with lock info — do NOT regenerate
-      const readinessScore = calcReadinessScore(user, existing.topSkills);
-      const serialized = JSON.parse(JSON.stringify(existing));
-      return {
-        ...serialized,
-        readinessScore,
-        userSkills:    user.skills || [],
-        userExperience: user.experience,
-        fromCache: true,
-        manualRefreshLocked: true,
-        manualRefreshUnlockAt,
-        daysAgo: Math.floor(
-          (Date.now() - new Date(existing.lastGeneratedAt).getTime()) / (1000 * 60 * 60 * 24)
-        ),
-      };
-    }
-  }
-
-  const isExpired =
-    !existing ||
-    existing.industry !== user.industry ||
-    Date.now() - new Date(existing.lastGeneratedAt).getTime() > SIX_MONTHS;
-
-  if (existing && !isExpired && !forceRefresh) {
-    // ── Step 2: Serve from cache ─────────────────────────────────────
-    const readinessScore = calcReadinessScore(user, existing.topSkills);
-    const serialized = JSON.parse(JSON.stringify(existing));
-    return {
-      ...serialized,
-      readinessScore,
-      userSkills:    user.skills || [],
-      userExperience: user.experience,
-      fromCache: true,
-      ...getLockInfo(existing),
-      daysAgo: Math.floor(
-        (Date.now() - new Date(existing.lastGeneratedAt).getTime()) / (1000 * 60 * 60 * 24)
-      ),
-    };
-  }
-
-  // ── Step 3: Generate fresh AI data ──────────────────────────────────────
+  // ── Always generate fresh AI data on every call ──────────────────────────
   const prompt = buildPrompt(user);
   const userContext = `Industry: ${user.industry}, SubIndustry: ${user.subIndustry || 'General'}, Skills: ${(user.skills || []).join(', ')}, Experience: ${user.experience || 'fresher'}`;
+
   let aiData;
   try {
     aiData = await generateWithAI(prompt, userContext);
   } catch (err) {
     console.error("[Industry Insights] AI generation failed:", err.message);
-    // Return cached data if we have it (even if expired) rather than nothing
+
+    // If AI fails, return existing DB data (if any) as fallback
+    const existing = await IndustryInsight.findOne({ userId }).lean();
     if (existing) {
       const readinessScore = calcReadinessScore(user, existing.topSkills);
       const serialized = JSON.parse(JSON.stringify(existing));
       return {
         ...serialized,
         readinessScore,
-        userSkills:    user.skills || [],
+        userSkills: user.skills || [],
         userExperience: user.experience,
         fromCache: true,
         aiError: true,
-        ...getLockInfo(existing),
         daysAgo: Math.floor(
           (Date.now() - new Date(existing.lastGeneratedAt).getTime()) /
             (1000 * 60 * 60 * 24)
@@ -232,10 +169,7 @@ export async function getIndustryInsights(forceRefresh = false) {
     throw err;
   }
 
-  const nextUpdate = new Date(Date.now() + SIX_MONTHS);
-
-  // If this is a manual refresh, stamp the time
-  const manualRefreshStamp = forceRefresh ? { lastManualRefreshAt: new Date() } : {};
+  const now = new Date();
 
   // Normalize hiringTrends to sum to 100
   if (aiData.hiringTrends) {
@@ -260,19 +194,19 @@ export async function getIndustryInsights(forceRefresh = false) {
     hiringTrends: aiData.hiringTrends || { remote: 35, hybrid: 45, onsite: 20 },
     topSkills: aiData.topSkills || [],
     skillSalaryBoost: aiData.skillSalaryBoost || [],
-    skillsGap: [], // computed client-side from topSkills vs userSkills
+    skillsGap: [],
     topJobTitles: aiData.topJobTitles || [],
     topCompanies: aiData.topCompanies || [],
     keyTrends: aiData.keyTrends || [],
     entryLevelTips: aiData.entryLevelTips || [],
     switchTips: aiData.switchTips || [],
     certifications: aiData.certifications || [],
-    lastGeneratedAt: new Date(),
-    nextUpdate,
-    ...manualRefreshStamp,
+    lastGeneratedAt: now,
+    lastManualRefreshAt: now,
+    nextUpdate: now, // always fresh, no cooldown
   };
 
-  // ── Step 4: Save to MongoDB (upsert) ────────────────────────────────────
+  // ── Upsert: replace old data in MongoDB with fresh AI data ───────────────
   const saved = await IndustryInsight.findOneAndUpdate(
     { userId },
     { $set: docPayload },
@@ -285,11 +219,10 @@ export async function getIndustryInsights(forceRefresh = false) {
   return {
     ...serialized,
     readinessScore,
-    userSkills:    user.skills || [],
+    userSkills: user.skills || [],
     userExperience: user.experience,
     fromCache: false,
     manualRefreshLocked: false,
-    manualRefreshUnlockAt: forceRefresh ? new Date(Date.now() + THIRTY_DAYS) : null,
     daysAgo: 0,
   };
 }

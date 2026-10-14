@@ -77,7 +77,7 @@ export async function uploadProfilePicture(dataUri) {
       try {
         const urlParts = user.profilePicture.split("/");
         const fileName = urlParts[urlParts.length - 1];
-        const publicId = `nextstepai/profiles/${fileName.split(".")[0]}`;
+        const publicId = `levoraAI/profiles/${fileName.split(".")[0]}`;
         await cloudinary.uploader.destroy(publicId);
       } catch (e) {
         console.error("Error deleting old image from cloudinary", e);
@@ -85,7 +85,7 @@ export async function uploadProfilePicture(dataUri) {
     }
 
     const uploadRes = await cloudinary.uploader.upload(dataUri, {
-      folder: "nextstepai/profiles",
+      folder: "levoraAI/profiles",
       public_id: `profile_${user._id}_${Date.now()}`,
       overwrite: true,
     });
@@ -159,7 +159,7 @@ export async function deleteAccount() {
       try {
         const urlParts = user.profilePicture.split("/");
         const fileName = urlParts[urlParts.length - 1];
-        const publicId = `nextstepai/profiles/${fileName.split(".")[0]}`;
+        const publicId = `levoraAI/profiles/${fileName.split(".")[0]}`;
         await cloudinary.uploader.destroy(publicId);
       } catch (e) {
         console.error("Error deleting image from cloudinary", e);
