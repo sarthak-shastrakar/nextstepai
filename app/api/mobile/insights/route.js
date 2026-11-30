@@ -5,7 +5,7 @@ import { runAI } from "@/lib/ai-service";
 import { NextResponse } from "next/server";
 
 const SIX_MONTHS = 180 * 24 * 60 * 60 * 1000;
-const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
 function calcReadinessScore(user, topSkills = []) {
   let score = 0;
@@ -29,7 +29,9 @@ function buildPrompt(user) {
     user.experience === "mid"    ? "3-6 years" :
     user.experience === "senior" ? "6+ years"  : "Entry level";
 
-  return `You are a market analyst for the Indian job market in 2025.
+  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const currentYear = new Date().getFullYear();
+  return `You are a market analyst for the Indian job market (${currentYear}, as of ${today}).
 Generate comprehensive industry data for:
 - Industry: ${user.industry}
 - Sub-industry: ${user.subIndustry || "General"}
@@ -74,10 +76,10 @@ Rules:
 function getLockInfo(doc) {
   if (!doc?.lastManualRefreshAt) return { manualRefreshLocked: false, manualRefreshUnlockAt: null };
   const elapsed = Date.now() - new Date(doc.lastManualRefreshAt).getTime();
-  const locked = elapsed < THIRTY_DAYS;
+  const locked = elapsed < SEVEN_DAYS;
   return {
     manualRefreshLocked: locked,
-    manualRefreshUnlockAt: locked ? new Date(new Date(doc.lastManualRefreshAt).getTime() + THIRTY_DAYS) : null,
+    manualRefreshUnlockAt: locked ? new Date(new Date(doc.lastManualRefreshAt).getTime() + SEVEN_DAYS) : null,
   };
 }
 
@@ -213,7 +215,7 @@ export async function POST(req) {
       success: true,
       fromCache: false,
       manualRefreshLocked: false,
-      manualRefreshUnlockAt: forceRefresh ? new Date(Date.now() + THIRTY_DAYS) : null,
+      manualRefreshUnlockAt: forceRefresh ? new Date(Date.now() + SEVEN_DAYS) : null,
       readinessScore,
       userSkills: user.skills || [],
       userExperience: user.experience,

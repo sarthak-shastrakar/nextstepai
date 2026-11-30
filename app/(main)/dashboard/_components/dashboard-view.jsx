@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { RefreshCcw, Loader2, Brain, Clock, Sparkles, AlertTriangle, Lock } from "lucide-react";
@@ -15,10 +15,34 @@ export default function DashboardView({ insights: initialInsights, error: initia
   const router = useRouter();
   const [insights, setInsights] = useState(initialInsights);
   const [syncing, setSyncing] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   // Any error that isn't a profile-missing error
   const isProfileError = initialError?.includes("complete your profile");
   const isInternalError = initialError && !isProfileError;
+
+  // ── Profile incomplete — prompt user to complete profile ─────────────────────
+  if (isProfileError) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 text-center px-4">
+        <div className="h-20 w-20 rounded-full bg-indigo-50 flex items-center justify-center">
+          <Sparkles className="h-10 w-10 text-indigo-600" />
+        </div>
+        <div>
+          <h2 className="text-2xl font-black tracking-tight mb-2">Complete Your Profile</h2>
+          <p className="text-slate-500 text-sm max-w-sm">
+            {initialError || "Tell us your industry and skills so we can generate your personalized market insights."}
+          </p>
+        </div>
+        <button
+          onClick={() => router.push("/complete-profile")}
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all"
+        >
+          Complete Profile
+        </button>
+      </div>
+    );
+  }
 
   // ── Internal/schema errors — show retry instead of raw message ────────────────
   if (isInternalError) {
@@ -45,7 +69,7 @@ export default function DashboardView({ insights: initialInsights, error: initia
   if (!insights) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 text-center px-4">
-        <motion.div 
+        <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
           className="relative h-20 w-20"
@@ -67,11 +91,20 @@ export default function DashboardView({ insights: initialInsights, error: initia
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const fresh = await getIndustryInsights();
-      setInsights(fresh);
-      toast.success("Industry insights refreshed!");
+      // Call server action → generates new AI data → saves to DB → returns fresh doc
+      const fresh = await getIndustryInsights(true);
+      if (!fresh) throw new Error("No data returned");
+      setInsights(fresh);                      // ← update UI state with new data
+      startTransition(() => router.refresh()); // ← revalidate Next.js server cache too
+      toast.success("✅ Fresh insights generated & saved!", {
+        description: `Updated just now · ${fresh.industry}`,
+        duration: 4000,
+      });
     } catch (err) {
-      toast.error("Sync failed — " + err.message);
+      toast.error("Refresh failed", {
+        description: err.message || "AI service unavailable. Try again in a moment.",
+        duration: 5000,
+      });
     } finally {
       setSyncing(false);
     }
@@ -146,7 +179,7 @@ export default function DashboardView({ insights: initialInsights, error: initia
           <div className="flex-1 space-y-1">
             <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Refresh Status</p>
             <p className="text-xs font-bold">
-              {insights?.manualRefreshLocked ? "Locked (30-Day Cycle)" : "Refresh Available"}
+              {insights?.manualRefreshLocked ? "Locked (7-Day Cycle)" : "Refresh Available"}
             </p>
             <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
               <div className={`h-full ${insights?.manualRefreshLocked ? "w-3/5 bg-gradient-to-r from-primary to-primary/40" : "w-full bg-emerald-500"} rounded-full`} />
@@ -164,7 +197,7 @@ export default function DashboardView({ insights: initialInsights, error: initia
                 Unlocks{" "}
                 {insights.manualRefreshUnlockAt
                   ? format(new Date(insights.manualRefreshUnlockAt), "MMM dd")
-                  : "next month"}
+                  : "next week"}
               </p>
             </div>
           ) : (

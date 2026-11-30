@@ -181,13 +181,13 @@ export default function RegisterPage() {
             className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-500/30 mb-5">
             <CheckCircle2 className="h-10 w-10 text-emerald-400" />
           </motion.div>
-          <h2 className="text-2xl font-extrabold text-white mb-3">Check your email!</h2>
+          <h2 className="text-2xl font-extrabold text-white mb-3">Account Created! 🎉</h2>
           <p className="text-slate-400 text-sm leading-relaxed mb-7">
-            We&apos;ve sent a verification link to your inbox. Click it to activate your account.
+            Your account has been created successfully. You can now sign in to Levora.
           </p>
           <Link href="/login"
             className="inline-block w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-sm text-center shadow-lg shadow-emerald-500/25 hover:opacity-90 transition-opacity">
-            Go to Login
+            Proceed to Login
           </Link>
         </motion.div>
       </div>

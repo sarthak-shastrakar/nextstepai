@@ -42,14 +42,21 @@ export default auth((req) => {
 
   // Not logged in → guard protected routes → redirect to login
   if (!isLoggedIn && isProtected) {
-    const loginUrl = new URL("/login", nextUrl.origin);
+    const loginUrl = new URL("/login", req.url || nextUrl);
     loginUrl.searchParams.set("callbackUrl", pathname);
+    if (loginUrl.hostname === "localhost") {
+      loginUrl.protocol = "http:";
+    }
     return NextResponse.redirect(loginUrl);
   }
 
   // Logged-in user on auth pages → send to homepage
   if (isLoggedIn && isAuthRoute) {
-    return NextResponse.redirect(new URL("/", nextUrl.origin));
+    const homeUrl = new URL("/", req.url || nextUrl);
+    if (homeUrl.hostname === "localhost") {
+      homeUrl.protocol = "http:";
+    }
+    return NextResponse.redirect(homeUrl);
   }
 
   return NextResponse.next();

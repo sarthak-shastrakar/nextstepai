@@ -184,10 +184,6 @@ export default function InsightTopHalf({ insights }) {
                 <p className="font-black text-base">Salary Benchmark</p>
                 <p className="text-xs text-slate-400">Market distribution (INR)</p>
               </div>
-              {/* #1: was text-[9px] — bumped to text-xs */}
-              <span className="text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full px-2 py-1">
-                2025 Data
-              </span>
             </div>
             <div className="flex-1">
               <SalaryChart data={insights.salaryRanges} />

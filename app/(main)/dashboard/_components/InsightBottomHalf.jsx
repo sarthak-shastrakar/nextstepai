@@ -140,7 +140,9 @@ function CareerPlaybook({ entryTips, switchTips }) {
             /* #14: inactive tab has a clear border + text contrast; #2: text-xs, no uppercase */
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
             tab === id
-              ? `bg-${color}-600 text-white shadow`
+              ? id === "entry"
+                ? "bg-indigo-600 text-white shadow"
+                : "bg-emerald-600 text-white shadow"
               : "border border-slate-300 bg-white text-slate-600 hover:border-primary hover:text-primary"
           }`}>
           <Icon className="h-3.5 w-3.5" />{label}

@@ -104,21 +104,18 @@ export async function registerUser(formData) {
     }
 
     const hashedPassword = await bcrypt.hash(raw.password, 12);
-    const verificationToken = generateVerificationToken();
-    const verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     const newUser = await User.create({
       name: raw.name,
       email: raw.email,
       password: hashedPassword,
-      isVerified: false,
+      isVerified: true,
+      emailVerified: new Date(),
       profileCompleted: true, // Career info collected at registration
       industry: raw.industry,
       subIndustry: raw.subIndustry,
       experience: raw.experience,
       skills: raw.skills,
-      verificationToken,
-      verificationTokenExpiry,
     });
 
     await sendPushNotification({
@@ -128,11 +125,9 @@ export async function registerUser(formData) {
       url: "/"
     });
 
-    await sendVerificationEmail(raw.email, raw.name, verificationToken);
-
     return {
       success: true,
-      message: "Account created! Please check your email to verify your account.",
+      message: "Account created successfully! You can now log in.",
     };
   } catch (error) {
     console.error("[registerUser] Error:", error.message);
