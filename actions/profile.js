@@ -6,6 +6,9 @@ import User from "@/models/User";
 import Resume from "@/models/Resume";
 import CoverLetter from "@/models/CoverLetter";
 import Assessment from "@/models/Assessment";
+import Review from "@/models/Review";
+import Notification from "@/models/Notification";
+import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import cloudinary from "@/lib/cloudinary";
 
@@ -170,6 +173,9 @@ export async function deleteAccount() {
     await Resume.deleteMany({ userId: user._id });
     await Assessment.deleteMany({ userId: user._id });
     await CoverLetter.deleteMany({ userId: user._id });
+    await Review.deleteMany({ userId: user._id });
+    await Notification.deleteMany({ userId: user._id });
+    revalidatePath("/");
     
     await User.findByIdAndDelete(user._id);
 

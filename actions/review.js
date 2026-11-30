@@ -40,21 +40,21 @@ export async function getReviews() {
       .populate("userId", "name image industry")
       .lean();
 
-    return reviews.map((r) => ({
-      id: r._id.toString(),
-      rating: r.rating,
-      content: r.content,
-      createdAt: r.createdAt?.toISOString(),
-      updatedAt: r.updatedAt?.toISOString(),
-      user: r.userId
-        ? { 
-            id: r.userId._id.toString(), 
-            name: r.userId.name, 
-            imageUrl: r.userId.image, 
-            industry: r.userId.industry 
-          }
-        : null,
-    }));
+    return reviews
+      .filter((r) => r.userId !== null)
+      .map((r) => ({
+        id: r._id.toString(),
+        rating: r.rating,
+        content: r.content,
+        createdAt: r.createdAt?.toISOString(),
+        updatedAt: r.updatedAt?.toISOString(),
+        user: {
+          id: r.userId._id.toString(),
+          name: r.userId.name,
+          imageUrl: r.userId.image,
+          industry: r.userId.industry,
+        },
+      }));
   } catch (error) {
     console.warn("Could not fetch reviews (DB may be unreachable):", error.message);
     return [];
