@@ -124,24 +124,66 @@ export const mockInterviews = {
       correctAnswer: "I discuss a genuine setback, my response, and what I learned",
       explanation: "Demonstrates resilience and the ability to learn from mistakes."
     }
+  ],
+  behavioralStar: [
+    {
+      question: "Tell me about a time you faced an unexpected technical or operational roadblock under a tight deadline. How did you resolve it?",
+      category: "Problem Solving",
+      description: "Highlight how you diagnosed the root cause, coordinated with stakeholders, and delivered results."
+    },
+    {
+      question: "Describe a situation where you strongly disagreed with a teammate or manager's approach. What did you do?",
+      category: "Conflict Resolution",
+      description: "Focus on objective data, respectful communication, and the final outcome for the team."
+    },
+    {
+      question: "Share an example of a project where requirements changed midway. How did you adapt and keep things on track?",
+      category: "Adaptability",
+      description: "Explain how you reprioritized tasks, managed risks, and communicated trade-offs."
+    },
+    {
+      question: "Tell me about a time you took ownership of an ambiguous problem without clear instructions.",
+      category: "Ownership & Initiative",
+      description: "Detail the structure you created, decisions you made independently, and measurable impact."
+    },
+    {
+      question: "Describe a mistake or setback in a past project and what concrete steps you took afterward.",
+      category: "Growth Mindset",
+      description: "Demonstrate accountability, corrective action, and process improvements you put in place."
+    }
   ]
 };
 
-// Map industries.js IDs to mock categories
+// Map industries.js IDs and names (lowercase) to mock categories
 export const industryMap = {
   tech: "tech",
+  technology: "tech",
   finance: "finance",
-  healthcare: "healthcare", // Will add specific ones if needed, otherwise uses behavioral
+  "financial services": "finance",
+  healthcare: "behavioral",
+  "healthcare & life sciences": "behavioral",
   manufacturing: "behavioral",
+  "manufacturing & industrial": "behavioral",
   retail: "behavioral",
+  "retail & e-commerce": "behavioral",
   media: "behavioral",
+  "media & entertainment": "behavioral",
   education: "behavioral",
+  "education & training": "behavioral",
   energy: "behavioral",
+  "energy & utilities": "behavioral",
   consulting: "behavioral",
+  "professional services": "behavioral",
   telecom: "tech",
+  telecommunications: "tech",
   transportation: "behavioral",
+  "transportation & logistics": "behavioral",
   agriculture: "behavioral",
+  "agriculture & food": "behavioral",
   construction: "behavioral",
+  "construction & real estate": "behavioral",
   hospitality: "behavioral",
-  nonprofit: "behavioral"
+  "hospitality & tourism": "behavioral",
+  nonprofit: "behavioral",
+  "non-profit & social services": "behavioral"
 };

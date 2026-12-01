@@ -41,6 +41,8 @@ const Quiz = () => {
     loading: generatingQuestions,
     fn: generateQuestionsFn,
     data: quizData,
+    setData: setQuizData,
+    error: generateError,
   } = useFetch(generateQuestions);
 
   const {
@@ -51,7 +53,7 @@ const Quiz = () => {
   } = useFetch(saveQuizResult);
 
   useEffect(() => {
-    if (quizData) {
+    if (Array.isArray(quizData)) {
       setAnswers(new Array(quizData.length).fill(null));
     }
   }, [quizData]);
@@ -104,7 +106,7 @@ const Quiz = () => {
   };
 
   const calculateBehavioralScore = () => {
-     const total = answers.reduce((sum, item) => sum + (item.evaluation?.overallScore || 0), 0);
+     const total = answers.reduce((sum, item) => sum + (item?.evaluation?.overallScore || 0), 0);
      return total / quizData.length;
   };
 
@@ -150,7 +152,15 @@ const Quiz = () => {
   if (resultData) {
     return (
       <div className="mx-2">
-        <QuizResult result={resultData} onStartNew={() => setMode(null)} />
+        <QuizResult
+          result={resultData}
+          onStartNew={() => {
+            setResultData(null);
+            setQuizData(undefined);
+            setMode(null);
+            setShowConfig(false);
+          }}
+        />
       </div>
     );
   }
@@ -324,12 +334,23 @@ const Quiz = () => {
                             </div>
                         </div>
                         
-                        <div className="flex flex-col justify-end">
-                            <Button 
-                                onClick={() => startNewQuiz("technical")}
-                                className="w-full bg-primary hover:bg-primary/90 py-8 rounded-2xl font-black uppercase tracking-[0.3em] text-[11px] shadow-2xl shadow-primary/20 group"
+                        <div className="flex flex-col sm:flex-row gap-3 justify-end col-span-full">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    setShowConfig(false);
+                                    setMode(null);
+                                }}
+                                className="py-7 px-8 rounded-2xl font-black uppercase tracking-[0.2em] text-[11px]"
                             >
-                                Begin Simulation <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                                Change Mode
+                            </Button>
+                            <Button 
+                                onClick={() => startNewQuiz(mode)}
+                                className="flex-1 bg-primary hover:bg-primary/90 py-7 rounded-2xl font-black uppercase tracking-[0.3em] text-[11px] shadow-2xl shadow-primary/20 group"
+                            >
+                                Begin {mode === "behavioral" ? "Behavioral" : "Technical"} Simulation <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
                             </Button>
                         </div>
                     </div>
@@ -339,7 +360,20 @@ const Quiz = () => {
     )
   }
 
-  if (mode && (!quizData || quizData.length === 0)) {
+  if (mode && !generatingQuestions && generateError) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 space-y-4 text-center">
+        <p className="text-sm font-black text-red-500 uppercase tracking-widest">Failed to load questions</p>
+        <p className="text-xs text-muted-foreground max-w-md">{generateError.message || "Something went wrong while generating your interview."}</p>
+        <div className="flex gap-3 pt-2">
+          <Button variant="outline" onClick={() => { setMode(null); setShowConfig(false); }}>Back</Button>
+          <Button onClick={() => startNewQuiz(mode)}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode && (!Array.isArray(quizData) || quizData.length === 0)) {
     return (
         <div className="flex flex-col items-center justify-center py-20 space-y-4">
             <BarLoader width={"200px"} color="#4F46E5" />
@@ -411,7 +445,7 @@ const Quiz = () => {
                   value={answers[currentQuestion]}
                   className="grid grid-cols-1 gap-4"
                 >
-                  {question.options.map((option, index) => (
+                  {(question.options || []).map((option, index) => (
                     <motion.div key={index} whileHover={{ x: 5 }}>
                       <Label
                         htmlFor={`option-${index}`}

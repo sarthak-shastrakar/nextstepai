@@ -50,8 +50,8 @@ async function generateWithAI(prompt, userContext) {
   let lastResult = null;
   for (let i = 0; i < 2; i++) {
     const res = await runAI(prompt, userContext, {
-      maxTokens: 6000,
-      retryCount: 3,
+      maxTokens: 2500,
+      retryCount: 1,
       isText: false,
       system:
         "You are a professional career analyst for the Indian job market. Output complete JSON ONLY — no markdown, no extra text, no code fences.",
@@ -261,6 +261,37 @@ function getDefaultInsight(user) {
 const SIX_MONTHS = 180 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
+// ─── Same-Industry DB Fallback ───────────────────────────────────────────────
+// If AI fails and user has no personal record, borrow a recent same-industry
+// record from another user (strip all personal/userId fields before returning).
+async function getSameIndustryFallback(user, currentUserId) {
+  const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+  try {
+    const record = await IndustryInsight.findOne({
+      industry: user.industry,
+      userId: { $ne: currentUserId },
+      lastGeneratedAt: { $gte: new Date(Date.now() - THIRTY_DAYS) },
+    })
+      .sort({ lastGeneratedAt: -1 })
+      .lean();
+
+    if (!record || !isInsightComplete(record)) return null;
+
+    // Strip all personal fields — return only market data
+    const {
+      _id, userId, __v,
+      lastGeneratedAt, lastManualRefreshAt, nextUpdate,
+      createdAt, updatedAt,
+      ...marketData
+    } = record;
+
+    return { ...marketData, _borrowedFromIndustry: true };
+  } catch (err) {
+    console.warn("[Industry Insights] Same-industry fallback query failed:", err.message);
+    return null;
+  }
+}
+
 function getLockInfo(doc) {
   if (!doc?.lastManualRefreshAt) {
     return { manualRefreshLocked: false, manualRefreshUnlockAt: null };
@@ -339,17 +370,36 @@ export async function getIndustryInsights(forceRefresh = false) {
   } catch (err) {
     console.error("[Industry Insights] AI generation failed:", err.message);
 
-    // If AI fails, return existing DB data (if any) as fallback
+    // Fallback 1: User ka apna purana DB record
     const existingFallback = existing || (await IndustryInsight.findOne({ userId }).lean());
     if (existingFallback && isInsightComplete(existingFallback)) {
       return formatCachedResponse(user, existingFallback, { aiError: true });
     }
 
-      // For new users without existing data: use tailored fallback to guarantee zero crash
-      console.warn("[Industry Insights] Using tailored fallback data for new user:", user.industry);
-      aiData = getDefaultInsight(user);
-      usedFallback = true;
+    // Fallback 2: Doosre user ka same-industry ka recent record (market data only)
+    const industryFallback = await getSameIndustryFallback(user, userId);
+    if (industryFallback) {
+      console.warn("[Industry Insights] Using same-industry borrowed data for:", user.industry);
+      const readinessScore = calcReadinessScore(user, industryFallback.topSkills);
+      return {
+        ...industryFallback,
+        readinessScore,
+        userSkills: user.skills || [],
+        userExperience: user.experience,
+        fromCache: true,
+        borrowedFromIndustry: true,
+        aiError: true,
+        manualRefreshLocked: false,
+        manualRefreshUnlockAt: null,
+        daysAgo: 0,
+      };
     }
+
+    // Fallback 3: Static hardcoded default (last resort)
+    console.warn("[Industry Insights] Using static fallback data for new user:", user.industry);
+    aiData = getDefaultInsight(user);
+    usedFallback = true;
+  }
 
   aiData = fillMissingSections(aiData, user);
   const now = new Date();

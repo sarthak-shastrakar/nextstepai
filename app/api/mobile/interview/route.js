@@ -6,9 +6,20 @@ import { runAI } from "@/lib/ai-service";
 import { mockInterviews, industryMap } from "@/data/mock-interviews";
 import { NextResponse } from "next/server";
 
+function resolveIndustryCategory(industry = "") {
+  const key = industry.toLowerCase().trim();
+  if (industryMap[key]) return industryMap[key];
+  if (key.includes("tech") || key.includes("software") || key.includes("telecom")) return "tech";
+  if (key.includes("financ") || key.includes("bank")) return "finance";
+  return "behavioral";
+}
+
 function getMockData(industryId, type = "technical", count = 5) {
-  const category = industryMap[industryId] || "behavioral";
-  const source = type === "behavioral" ? mockInterviews.behavioral : (mockInterviews[category] || mockInterviews.tech);
+  const category = resolveIndustryCategory(industryId);
+  const source =
+    type === "behavioral"
+      ? mockInterviews.behavioralStar
+      : mockInterviews[category] || mockInterviews.tech;
   const shuffled = [...source].sort(() => 0.5 - Math.random());
   return shuffled.slice(0, Math.min(count, shuffled.length));
 }
@@ -67,17 +78,46 @@ export async function POST(req) {
       const { type = "technical", difficulty = "Intermediate", count = 5, techStack } = body;
       const isBehavioral = type === "behavioral";
       const flavor = "General";
+      const requestedCount = Math.min(Math.max(Number(count) || 5, 1), 20);
+      const resolvedStack =
+        techStack ||
+        (user.skills?.length ? user.skills.join(", ") : null) ||
+        user.subIndustry ||
+        user.industry ||
+        "Software Engineering";
+
       const prompt = isBehavioral
-        ? `Input: Industry:${user.industry}, Flavor:${flavor}, Difficulty:${difficulty}. Task: Generate 5 behavioral questions for STAR method matching ${flavor} culture. Rules: JSON ONLY, concise.`
-        : `Input: TechStack:${techStack || user.skills?.join(", ") || "software engineering"}, Lv:${difficulty}, Count:${count}, Flavor:${flavor}. Task: Generate technical MCQs. Output: JSON {questions:[{question,options,correctAnswer,explanation}]}. Rules: JSON ONLY.`;
+        ? `Industry: ${user.industry || "Technology"}, Flavor: ${flavor}, Difficulty: ${difficulty}. Generate ${requestedCount} STAR behavioral interview questions. Output ONLY valid JSON: {"questions":[{"question":"Tell me about a time you solved a difficult problem under a tight deadline.","category":"Problem Solving","description":"Focus on root cause and measurable impact."}]}`
+        : `TechStack: ${resolvedStack}, Industry: ${user.industry || "Technology"}, Difficulty: ${difficulty}, Count: ${requestedCount}, Flavor: ${flavor}. Generate ${requestedCount} technical MCQs. Output ONLY valid JSON: {"questions":[{"question":"What is a closure in JavaScript?","options":["A function bundled with its lexical environment","A closed network socket","A CSS layout rule","A SQL transaction"],"correctAnswer":"A function bundled with its lexical environment","explanation":"Closures allow inner functions to retain access to outer scope variables."}]}`;
+
+      const maxTokens = isBehavioral
+        ? Math.min(Math.max(requestedCount * 180, 1200), 4000)
+        : Math.min(Math.max(requestedCount * 300, 1800), 6000);
 
       try {
-        const result = await runAI(prompt, "Generate Interview Questions", { maxTokens: 1000 });
-        const finalQuestions = result.questions || result;
-        return NextResponse.json({ success: true, questions: finalQuestions });
+        const result = await runAI(prompt, "Generate Interview Questions", { maxTokens, retryCount: 2 });
+        const rawList = Array.isArray(result)
+          ? result
+          : result?.questions || result?.behavioralQuestions || result?.items;
+
+        if (!Array.isArray(rawList) || rawList.length === 0) {
+          throw new Error("AI did not return a questions array");
+        }
+
+        const validQuestions = rawList.filter((q) => {
+          if (!q?.question || typeof q.question !== "string") return false;
+          if (isBehavioral) return true;
+          return Array.isArray(q.options) && q.options.length >= 2 && typeof q.correctAnswer === "string";
+        });
+
+        if (validQuestions.length === 0) {
+          throw new Error("AI returned malformed question items");
+        }
+
+        return NextResponse.json({ success: true, questions: validQuestions });
       } catch (err) {
         console.warn("AI Question Generation failed, using fallback:", err.message);
-        const fallback = getMockData(user.industry?.toLowerCase() || "tech", type, count);
+        const fallback = getMockData(user.industry, type, requestedCount);
         return NextResponse.json({ success: true, questions: fallback });
       }
     }
