@@ -11,14 +11,37 @@ import Script from "next/script";
 
 const inter = Inter({ subsets: ["latin"] });
 
+// export const metadata = {
+//   title: "Levora — Level up your career with AI",
+//   description: "Level up your career with AI — resume building, interview prep, and real-time industry insights.",
+//   icons: {
+//     icon: "/logo-image.png",
+//     shortcut: "/logo-image.png",
+//     apple: "/logo-image.png",
+//   },
+// };
+
 export const metadata = {
-  title: "Levora — Level up your career with AI",
-  description: "Level up your career with AI — resume building, interview prep, and real-time industry insights.",
-  icons: {
-    icon: "/logo-image.png",
-    shortcut: "/logo-image.png",
-    apple: "/logo-image.png",
+  metadataBase: new URL("https://levoraa.vercel.app/"),
+  title: {
+    default: "Levora – AI Resume Builder, Mock Interview & Career Coach",
+    template: "%s | Levora",
   },
+  description:
+    "Build ATS-friendly resumes, practice AI mock interviews and get real-time industry insights. Start free with Levora.",
+  verification: {
+    google: "h9vngDfeYpHq5ZPWx1EvtQ8f05nB1uuR_Ps8LG0FaNM",
+  },
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Levora – AI Career Growth Platform",
+    description: "AI resume builder, mock interviews and industry insights.",
+    url: "https://levoraa.vercel.app/",
+    siteName: "Levora",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }) {

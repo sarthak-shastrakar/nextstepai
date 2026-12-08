@@ -1,5 +1,13 @@
 import React from "react";
 
+export const metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+
 // Auth layout — full screen centered, dark background for glassmorphism pages
 const AuthLayout = ({ children }) => {
   return (

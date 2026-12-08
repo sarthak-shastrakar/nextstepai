@@ -96,7 +96,7 @@ const Herosection = () => {
       <div className="absolute top-0 right-0 -translate-y-1/3 translate-x-1/4 w-[700px] h-[700px] rounded-full bg-indigo-500/15 blur-[120px] -z-10 animate-mesh" />
       <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/4 w-[500px] h-[500px] rounded-full bg-purple-500/15 blur-[100px] -z-10" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-blue-500/5 blur-[150px] -z-10" />
-      
+
       {/* Grid pattern */}
       <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] bg-center opacity-[0.02] -z-10" />
 
@@ -117,17 +117,32 @@ const Herosection = () => {
 
           {/* Heading */}
           <motion.div variants={itemVariants} className="space-y-4 md:space-y-6 max-w-5xl mx-auto px-2">
-            <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-[-0.04em] leading-[1.1] md:leading-[0.95] text-slate-900">
+            {/* <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-[-0.04em] leading-[1.1] md:leading-[0.95] text-slate-900">
               Elevate Your Career with
               <span className="block mt-2 md:mt-3 text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600">
                 Levora
               </span>
+            </h1> */}
+
+            <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-[-0.04em] leading-[1.1] md:leading-[0.95] text-slate-900">
+              AI Resume Builder &
+              <span className="block mt-2 md:mt-3 text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600">
+                Mock Interviews
+              </span>
+              <span className="block mt-2 text-2xl sm:text-3xl md:text-4xl text-slate-700">
+                by Levora
+              </span>
             </h1>
 
+
             <p className="mx-auto max-w-[720px] text-base md:text-xl text-slate-500 leading-relaxed tracking-tight px-4 font-medium">
-              Level up your career with AI — personalized resume
+              {/* Level up your career with AI — personalized resume
               building, mock interview prep, and real-time industry insights
-              tailored for the modern professional.
+              tailored for the modern professional. */}
+              Create ATS-friendly resumes, generate personalized
+              cover letters, practice AI-powered mock interviews,
+              and explore career insights with Levora — your
+              AI-powered career growth platform.
             </p>
           </motion.div>
 
@@ -135,14 +150,14 @@ const Herosection = () => {
           <motion.div variants={itemVariants} className="flex justify-center w-full pt-2">
             <Link href="/dashboard" className="w-full sm:w-auto z-20 relative">
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
-              {/* Issue #10: unified indigo CTA — matches all other primary buttons */}
-              <Button
-                size="lg"
-                className="btn-primary-cta h-14 px-10 text-lg font-bold rounded-2xl cursor-pointer w-full sm:w-auto"
-              >
-                Start Journey Free
-                <ArrowRight className="ml-2.5 h-5 w-5" />
-              </Button>
+                {/* Issue #10: unified indigo CTA — matches all other primary buttons */}
+                <Button
+                  size="lg"
+                  className="btn-primary-cta h-14 px-10 text-lg font-bold rounded-2xl cursor-pointer w-full sm:w-auto"
+                >
+                  Start Journey Free
+                  <ArrowRight className="ml-2.5 h-5 w-5" />
+                </Button>
               </motion.div>
             </Link>
           </motion.div>
@@ -158,7 +173,7 @@ const Herosection = () => {
                   visible: {
                     opacity: 1,
                     y: 0,
-                    rotateX: isMobile ? 0 : 0, 
+                    rotateX: isMobile ? 0 : 0,
                     rotateY: isMobile ? 0 : 0,
                     transition: { duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.4 },
                   },
@@ -168,7 +183,7 @@ const Herosection = () => {
               >
                 {/* Dashboard Card */}
                 <div className="relative z-10 rounded-[1.25rem] bg-white p-1 border border-slate-200/50 shadow-[0_40px_100px_rgba(0,0,0,0.1),inset_0_0_0_1px_rgba(255,255,255,1)]">
-                   <DashboardMockup />
+                  <DashboardMockup />
                 </div>
 
                 {/* Soft glow behind dashboard */}
