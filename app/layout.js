@@ -21,28 +21,49 @@ const inter = Inter({ subsets: ["latin"] });
 //   },
 // };
 
+
 export const metadata = {
-  metadataBase: new URL("https://levoraa.vercel.app/"),
+  metadataBase: new URL("https://levoraa.vercel.app"),
+
   title: {
     default: "Levora – AI Resume Builder, Mock Interview & Career Coach",
     template: "%s | Levora",
   },
+
   description:
-    "Build ATS-friendly resumes, practice AI mock interviews and get real-time industry insights. Start free with Levora.",
+    "Build ATS-friendly resumes, generate tailored cover letters, practice AI mock interviews, and explore career insights with Levora.",
+
   verification: {
     google: "h9vngDfeYpHq5ZPWx1EvtQ8f05nB1uuR_Ps8LG0FaNM",
   },
-  alternates: { canonical: "/" },
+
   openGraph: {
     title: "Levora – AI Career Growth Platform",
-    description: "AI resume builder, mock interviews and industry insights.",
+    description:
+      "Build ATS-friendly resumes, practice AI mock interviews and explore career opportunities with Levora.",
     url: "https://levoraa.vercel.app/",
     siteName: "Levora",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Levora AI Career Growth Platform",
+      },
+    ],
+    locale: "en_US",
     type: "website",
   },
-  twitter: { card: "summary_large_image" },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Levora – AI Career Growth Platform",
+    description:
+      "Build ATS-friendly resumes and practice AI mock interviews with Levora.",
+    images: ["/og-image.png"],
+  },
 };
+
 
 export default function RootLayout({ children }) {
   return (
